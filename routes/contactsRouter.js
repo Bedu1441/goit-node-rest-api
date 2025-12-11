@@ -5,18 +5,16 @@ import {
   deleteContact,
   createContact,
   updateContact,
+  updateFavorite,      // 👈 Додаємо
 } from "../controllers/contactsControllers.js";
 
 const contactsRouter = express.Router();
 
 contactsRouter.get("/", getAllContacts);
-
-contactsRouter.get("/:id", getOneContact);
-
-contactsRouter.delete("/:id", deleteContact);
-
+contactsRouter.get("/:contactId", getOneContact);              // 👈 було :id
+contactsRouter.delete("/:contactId", deleteContact);           // 👈 було :id
 contactsRouter.post("/", createContact);
-
-contactsRouter.put("/:id", updateContact);
+contactsRouter.put("/:contactId", updateContact);              // 👈 було :id
+contactsRouter.patch("/:contactId/favorite", updateFavorite);  // 👈 новий маршрут
 
 export default contactsRouter;
