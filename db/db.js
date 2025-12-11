@@ -1,6 +1,6 @@
 import { Sequelize } from 'sequelize';
 
-// СЮДИ ВСТАВ ПОВНИЙ External Database URL З RENDER:
+// ПОВНИЙ External Database URL З RENDER:
 const DB_URL = 'postgresql://dbcontacts_64bv_user:FUqB0dlordcjZyJb7gHdboVompvqz4lS@dpg-d4sljcccjiac739lsb4g-a.virginia-postgres.render.com/db_contacts_o0eu';
 
 const sequelize = new Sequelize(DB_URL, {

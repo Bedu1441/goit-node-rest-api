@@ -1,5 +1,6 @@
-import { DataTypes } from 'sequelize';
-import sequelize from '../db/db.js';
+import { DataTypes } from "sequelize";
+import sequelize from "../db/db.js";
+import User from "./user.js";
 
 const Contact = sequelize.define(
   'contact',
@@ -20,10 +21,18 @@ const Contact = sequelize.define(
       type: DataTypes.BOOLEAN,
       defaultValue: false,
     },
+    owner: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+    },
+
   },
   {
     timestamps: false, // у таблиці немає createdAt/updatedAt
   }
 );
+
+User.hasMany(Contact, { foreignKey: "owner" });
+Contact.belongsTo(User, { foreignKey: "owner" });
 
 export default Contact;

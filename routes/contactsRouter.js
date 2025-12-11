@@ -1,20 +1,25 @@
+// routes/contactsRouter.js
 import express from "express";
+import { auth } from "../middlewares/auth.js";
+
 import {
   getAllContacts,
-  getOneContact,
+  getContactById,
+  addContact,
   deleteContact,
-  createContact,
   updateContact,
-  updateFavorite,      // 👈 Додаємо
+  updateStatusContact,
 } from "../controllers/contactsControllers.js";
 
-const contactsRouter = express.Router();
+const router = express.Router();
 
-contactsRouter.get("/", getAllContacts);
-contactsRouter.get("/:contactId", getOneContact);              // 👈 було :id
-contactsRouter.delete("/:contactId", deleteContact);           // 👈 було :id
-contactsRouter.post("/", createContact);
-contactsRouter.put("/:contactId", updateContact);              // 👈 було :id
-contactsRouter.patch("/:contactId/favorite", updateFavorite);  // 👈 новий маршрут
+router.use(auth);
 
-export default contactsRouter;
+router.get("/", getAllContacts);
+router.get("/:id", getContactById);
+router.post("/", addContact);
+router.delete("/:id", deleteContact);
+router.put("/:id", updateContact);
+router.patch("/:id/favorite", updateStatusContact);
+
+export default router;
