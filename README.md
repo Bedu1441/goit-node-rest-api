@@ -1,262 +1,84 @@
-# Contacts REST API (Node.js, Express, PostgreSQL, Sequelize, JWT Authentication)
+# GoIT Node.js — HW05 Avatars
 
-Проєкт створений у рамках домашнього завдання Тема 7 — Аутентифікація та авторизація.  
-Реалізовано повний REST API для роботи з колекцією контактів із підтримкою реєстрації,
-логіну, захисту маршрутів через JWT, а також прив’язки контактів до власника.
+Домашнє завдання. Тема 9. Робота з файлами та тестування додатків.
 
----
+Проєкт — REST API для роботи з колекцією контактів та авторизації користувачів з можливістю завантаження аватарок.
 
-## Використані технології
-
-- Node.js
-- Express
-- PostgreSQL
-- Sequelize ORM
-- JWT (jsonwebtoken)
-- bcryptjs
-- dotenv
-- Joi — для валідації
-
----
-
-## Запуск проєкту
-
-### 1. Встановити всі залежності:
+## Встановлення
 
 ```bash
+git clone <url-репозиторію>
+cd goit-node-rest-api
 npm install
-```
+Створити файл .env у корені проєкту і додати змінні оточення:
 
-### 2. Створити файл `.env` у корені проєкту:
+env
+Copy code
+DB_HOST=...
+DB_PORT=5432
+DB_NAME=...
+DB_USER=...
+DB_PASSWORD=...
 
-```env
-JWT_SECRET=your_secret_key
-```
+JWT_SECRET=supersecret123
+PORT=3000
+(значення для Postgres беруться з Render.)
 
-### 3. Синхронізувати таблиці з базою:
-
-```bash
-node sync.js
-```
-
-### 4. Запустити сервер:
-
-```bash
+Запуск
+bash
+Copy code
 npm start
+Сервер стартує на http://localhost:3000.
+
+Основні роуты
+Auth
+POST /api/auth/register — реєстрація користувача
+
+Body (JSON): { "email": "user@example.com", "password": "12345678" }
+
+При реєстрації автоматично генерується avatarURL за допомогою gravatar.
+
+POST /api/auth/login — логін
+
+Body (JSON): { "email": "user@example.com", "password": "12345678" }
+
+Відповідь: token + об’єкт user.
+
+POST /api/auth/logout — логаут (потрібен токен)
+
+GET /api/auth/current — поточний користувач (потрібен токен)
+
+PATCH /api/auth/subscription — оновлення підписки (додаткове завдання)
+
+PATCH /api/auth/avatars — оновлення аватарки (потрібен токен)
+
+Тип запиту: multipart/form-data
+
+Поле: avatar (File)
+
+Алгоритм:
+
+файл спочатку зберігається у папку temp
+
+після цього переноситься у public/avatars з унікальним ім’ям <userId>.<ext>
+
+в базі оновлюється поле avatarURL
+
+Відповідь: { "avatarURL": "/avatars/<filename>" }
+
+Contacts
+Роути контактів залишаються з попередніх домашніх завдань (/api/contacts).
+
+Перевірка через Postman
+Реєстрація: POST /api/auth/register
+
+Логін: POST /api/auth/login → скопіювати token
+
+Current: GET /api/auth/current з заголовком Authorization: Bearer <token>
+
+Оновлення аватара: PATCH /api/auth/avatars
+
+Authorization → Bearer <token>
+
+Body → form-data → avatar: File
 ```
-
----
-
-# Маршрути API
-
-## AUTH (`/api/auth/...`)
-
-### ### POST /api/auth/register
-
-Реєстрація нового користувача.
-
-#### Request body:
-
-```json
-{
-  "email": "example@example.com",
-  "password": "examplepassword"
-}
-```
-
-#### Success response:
-
-```json
-{
-  "user": {
-    "email": "example@example.com",
-    "subscription": "starter"
-  }
-}
-```
-
----
-
-### ### POST /api/auth/login
-
-Логін користувача + отримання JWT.
-
-#### Request body:
-
-```json
-{
-  "email": "example@example.com",
-  "password": "examplepassword"
-}
-```
-
-#### Success response:
-
-```json
-{
-  "token": "jwt-token",
-  "user": {
-    "email": "example@example.com",
-    "subscription": "starter"
-  }
-}
-```
-
----
-
-### ### GET /api/auth/current
-
-Повертає інформацію про поточного користувача.
-
-> Потрібна авторизація (JWT)
-
-#### Headers:
-
-```
-Authorization: Bearer <token>
-```
-
-#### Response:
-
-```json
-{
-  "email": "example@example.com",
-  "subscription": "starter"
-}
-```
-
----
-
-### ### POST /api/auth/logout
-
-Вихід користувача — токен видаляється з БД.
-
-> Потрібна авторизація (JWT)
-
-#### Response:
-
-`204 No Content`
-
----
-
-### ### PATCH /api/auth/subscription
-
-Оновлення підписки (додаткове завдання).
-
-#### Request body:
-
-```json
-{
-  "subscription": "pro"
-}
-```
-
----
-
-# Contacts API (`/api/contacts/...`)
-
-> ❗ Усі маршрути контактів захищені → потрібно передавати токен.
-> Користувач працює тільки зі своїми контактами (owner).
-
----
-
-## GET /api/contacts
-
-Повертає список контактів користувача.
-
-Підтримує:
-
-- `page`
-- `limit`
-- `favorite=true|false`
-
----
-
-## GET /api/contacts/:id
-
-Повертає конкретний контакт.
-
----
-
-## POST /api/contacts
-
-Створення контакту.
-
-#### Request body:
-
-```json
-{
-  "name": "User Name",
-  "email": "email@example.com",
-  "phone": "1234567890",
-  "favorite": false
-}
-```
-
----
-
-## DELETE /api/contacts/:id
-
-Видаляє контакт.
-
----
-
-## PUT /api/contacts/:id
-
-Оновлює весь контакт.
-
----
-
-## PATCH /api/contacts/:id/favorite
-
-Оновлює статус `favorite`.
-
----
-
-# Структура проєкту
-
-```
-goit-node-rest-api/
-│
-├── controllers/
-│   ├── authController.js
-│   └── contactsControllers.js
-│
-├── middlewares/
-│   └── auth.js
-│
-├── models/
-│   ├── user.js
-│   └── contactModel.js
-│
-├── routes/
-│   ├── authRouter.js
-│   └── contactsRouter.js
-│
-├── schemas/
-│   └── authSchemas.js
-│
-├── sync.js
-├── app.js
-├── package.json
-└── .env
-```
-
----
-
-# Функціонал, який реалізовано (відповідає ТЗ GoIT)
-
-- [x] Реєстрація користувача
-- [x] Унікальний email
-- [x] Валідація через Joi
-- [x] Хешування пароля
-- [x] Логін + JWT
-- [x] Зберігання токена в БД
-- [x] Middleware `auth`
-- [x] Захист всіх роутів контактів
-- [x] Прив’язка `owner` до контактів
-- [x] Пагінація
-- [x] Фільтр `favorite`
-- [x] Logout
-- [x] Current user
-- [x] Оновлення subscription (додаткове завдання)

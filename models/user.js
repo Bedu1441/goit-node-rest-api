@@ -1,26 +1,36 @@
-// models/user.js
-import { DataTypes } from "sequelize";
-import sequelize from "../db/db.js"; // ТОЧНО такий самий шлях, як у contactModel.js
+import { DataTypes, Model } from "sequelize";
+import sequelize from "../db/sequelize.js";
 
-const User = sequelize.define("User", {
-  password: {
-    type: DataTypes.STRING,
-    allowNull: false,
+class User extends Model {}
+
+User.init(
+  {
+    // інші поля...
+    email: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      unique: true,
+    },
+    password: {
+      type: DataTypes.STRING,
+      allowNull: false,
+    },
+    subscription: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      defaultValue: "starter",
+    },
+    // 👉 НОВЕ ПОЛЕ
+    avatarURL: {
+      type: DataTypes.STRING,
+      allowNull: true,
+    },
   },
-  email: {
-    type: DataTypes.STRING,
-    allowNull: false,
-    unique: true,
-  },
-  subscription: {
-    type: DataTypes.ENUM,
-    values: ["starter", "pro", "business"],
-    defaultValue: "starter",
-  },
-  token: {
-    type: DataTypes.STRING,
-    defaultValue: null,
-  },
-});
+  {
+    sequelize,
+    modelName: "User",
+    tableName: "users",
+  }
+);
 
 export default User;

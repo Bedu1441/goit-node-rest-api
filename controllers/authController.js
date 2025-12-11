@@ -1,6 +1,9 @@
 // controllers/authController.js
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import gravatar from "gravatar";
+import fs from "fs/promises";
+import path from "path";
 
 import User from "../models/user.js";
 import {
@@ -8,6 +11,8 @@ import {
   loginSchema,
   subscriptionSchema,
 } from "../schemas/authSchemas.js";
+
+const avatarsDir = path.join(process.cwd(), "public", "avatars");
 
 // POST /api/auth/register
 export const register = async (req, res, next) => {
@@ -32,15 +37,24 @@ export const register = async (req, res, next) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    // Генеруємо URL аватара через gravatar
+    const avatarURL = gravatar.url(email, {
+      s: "250",        // розмір
+      d: "mp",         // дефолтний силует ("mystery person")
+      protocol: "https",
+    });
+
     const newUser = await User.create({
       email,
       password: hashedPassword,
+      avatarURL,
     });
 
     return res.status(201).json({
       user: {
         email: newUser.email,
         subscription: newUser.subscription,
+        avatarURL: newUser.avatarURL,
       },
     });
   } catch (err) {
@@ -146,6 +160,43 @@ export const updateSubscription = async (req, res, next) => {
       subscription: req.user.subscription,
     });
   } catch (err) {
+    next(err);
+  }
+};
+
+// PATCH /api/auth/avatars
+export const updateAvatar = async (req, res, next) => {
+  try {
+    // Якщо middleware authenticate не встановив користувача
+    if (!req.user) {
+      return res.status(401).json({ message: "Not authorized" });
+    }
+
+    // Якщо файл не було надіслано
+    if (!req.file) {
+      return res.status(400).json({ message: "Avatar file is required" });
+    }
+
+    const { path: tempUpload, originalname } = req.file;
+    const ext = path.extname(originalname);      // .jpg / .png / ...
+    const fileName = `${req.user.id}${ext}`;     // унікальне ім'я: id користувача + розширення
+    const resultPath = path.join(avatarsDir, fileName);
+
+    // Переносимо файл з temp у public/avatars
+    await fs.rename(tempUpload, resultPath);
+
+    const avatarURL = `/avatars/${fileName}`;
+
+    // Оновлюємо поле avatarURL у БД
+    req.user.avatarURL = avatarURL;
+    await req.user.save();
+
+    return res.status(200).json({ avatarURL });
+  } catch (err) {
+    // Якщо сталася помилка після завантаження файлу — пробуємо видалити тимчасовий файл
+    if (req.file?.path) {
+      await fs.unlink(req.file.path).catch(() => {});
+    }
     next(err);
   }
 };
